@@ -1,0 +1,131 @@
+menu "Sensor Hub Configuration"
+
+    config SENSORHUB_SAMPLE_INTERVAL_MS
+        int "Sample / log interval (ms)"
+        range 10 4000
+        default 500
+        help
+            How often one record (IMU + GPS) is taken, written to SD and
+            published over MQTT. 500 ms = 2 Hz, same as the Arduino sketch.
+            Max 4000 ms because the task watchdog (5 s) checks this loop.
+            Note: the NEO-6M only updates position once per second by default.
+
+    menu "IMU (MPU6050, I2C)"
+        config SENSORHUB_I2C_SDA_GPIO
+            int "I2C SDA GPIO"
+            default 21
+        config SENSORHUB_I2C_SCL_GPIO
+            int "I2C SCL GPIO"
+            default 22
+        config SENSORHUB_I2C_FREQ_HZ
+            int "I2C clock (Hz)"
+            range 10000 400000
+            default 400000
+            help
+                Lower to 100000 if the IMU is on long wires and reads fail.
+        config SENSORHUB_MPU6050_ADDR
+            hex "MPU6050 I2C address"
+            default 0x68
+            help
+                0x68 with AD0 low (GY-521 default), 0x69 with AD0 high.
+    endmenu
+
+    menu "GPS (NEO-6M, UART)"
+        config SENSORHUB_GPS_UART_NUM
+            int "UART port"
+            range 1 2
+            default 2
+        config SENSORHUB_GPS_RX_GPIO
+            int "ESP32 RX GPIO (wire to GPS TX)"
+            default 26
+        config SENSORHUB_GPS_TX_GPIO
+            int "ESP32 TX GPIO (wire to GPS RX)"
+            default 25
+        config SENSORHUB_GPS_BAUD
+            int "GPS baud rate"
+            default 9600
+        config SENSORHUB_GPS_STALE_MS
+            int "Treat GPS fix as lost after (ms)"
+            default 3000
+            help
+                If no valid position sentence arrives for this long, Lat/Lon/
+                Speed/Alt are logged as N/A instead of repeating the last fix.
+        config SENSORHUB_TZ
+            string "Time zone for logged Date/Time (POSIX TZ string)"
+            default "UTC0"
+            help
+                "UTC0" logs GPS (UTC) time, like the Arduino sketch.
+                "PHT-8" logs Philippine time (UTC+8).
+    endmenu
+
+    menu "SD card logging (SPI)"
+        config SENSORHUB_SD_ENABLE
+            bool "Log to SD card"
+            default y
+        config SENSORHUB_SD_MOSI_GPIO
+            int "MOSI GPIO"
+            default 23
+            depends on SENSORHUB_SD_ENABLE
+        config SENSORHUB_SD_MISO_GPIO
+            int "MISO GPIO"
+            default 19
+            depends on SENSORHUB_SD_ENABLE
+        config SENSORHUB_SD_SCK_GPIO
+            int "SCK GPIO"
+            default 18
+            depends on SENSORHUB_SD_ENABLE
+        config SENSORHUB_SD_CS_GPIO
+            int "CS GPIO"
+            default 5
+            depends on SENSORHUB_SD_ENABLE
+        config SENSORHUB_SD_FREQ_KHZ
+            int "SPI clock (kHz)"
+            range 400 20000
+            default 4000
+            depends on SENSORHUB_SD_ENABLE
+            help
+                4000 kHz matches the Arduino SD library default and is
+                tolerant of long jumper wires. Logging needs far less.
+        config SENSORHUB_SD_SYNC_MS
+            int "Flush to card every (ms)"
+            default 1000
+            depends on SENSORHUB_SD_ENABLE
+            help
+                Worst-case data lost on a sudden power cut.
+    endmenu
+
+    menu "Wi-Fi / MQTT link to Raspberry Pi"
+        config SENSORHUB_NET_ENABLE
+            bool "Enable Wi-Fi + MQTT"
+            default y
+        config SENSORHUB_WIFI_SSID
+            string "Wi-Fi SSID"
+            default "c1telem-onboard"
+            depends on SENSORHUB_NET_ENABLE
+        config SENSORHUB_WIFI_PASSWORD
+            string "Wi-Fi password (empty = open network)"
+            default ""
+            depends on SENSORHUB_NET_ENABLE
+        config SENSORHUB_MQTT_URI
+            string "MQTT broker URI"
+            default "mqtt://10.42.0.5:1883"
+            depends on SENSORHUB_NET_ENABLE
+        config SENSORHUB_MQTT_CLIENT_ID
+            string "MQTT client ID"
+            default "ESP32_client1"
+            depends on SENSORHUB_NET_ENABLE
+        config SENSORHUB_MQTT_PUB_TOPIC
+            string "Publish topic (JSON telemetry)"
+            default "esp32/sensor1"
+            depends on SENSORHUB_NET_ENABLE
+        config SENSORHUB_MQTT_SUB_TOPIC
+            string "Subscribe topic (commands from RPi)"
+            default "rpi/broadcast"
+            depends on SENSORHUB_NET_ENABLE
+    endmenu
+
+    config SENSORHUB_LED_GPIO
+        int "Status LED GPIO"
+        default 2
+
+endmenu

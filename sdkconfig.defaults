@@ -1,0 +1,32 @@
+# Base settings applied when sdkconfig.esp32dev does not exist yet.
+# Pins / Wi-Fi / MQTT live under menuconfig -> "Sensor Hub Configuration".
+# After editing this file, delete sdkconfig.esp32dev so it is regenerated.
+
+# ESP32-WROOM-32 DevKit, 4 MB flash, 1.5 MB app partition
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_PARTITION_TABLE_SINGLE_APP_LARGE=y
+
+# 240 MHz
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+
+# Long file names on the SD card (datalog-12.txt is not 8.3)
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_MAX_LFN=64
+
+# Reboot instead of hanging if the sample task stops (see main.c)
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_INIT=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=5
+CONFIG_ESP_TASK_WDT_PANIC=y
+
+# Plain log output for the PlatformIO serial monitor
+CONFIG_LOG_COLORS=n
+CONFIG_ESP_CONSOLE_UART_BAUDRATE=115200
+
+# Brownout reset - the car's 12V->5V supply can sag under motor load
+CONFIG_ESP_BROWNOUT_DET=y
+CONFIG_ESP_BROWNOUT_DET_LVL_SEL_0=y
+
+# MQTT over plain TCP to the on-board RPi broker. (TLS to AWS IoT is done by the RPi.)
+CONFIG_MQTT_TRANSPORT_SSL=n
+CONFIG_MQTT_TRANSPORT_WEBSOCKET=n
